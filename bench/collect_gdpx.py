@@ -43,6 +43,8 @@ def collect(day: str, alerts: list | None = None) -> list[Row]:  # one board: a 
     overall = data.get("overall", {})
     rows = []
     for m in data["models"]:
+        if m.get("specialist"):  # single-domain specialists: the page leaves them out of the overall score
+            continue
         by_domain: dict[str, list[float]] = {}
         for r in data["results"]:
             if r["modelId"] == m["id"]:
