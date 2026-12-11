@@ -1,0 +1,39 @@
+[
+  {
+    "level": "error",
+    "source": "Artificial Analysis",
+    "benchmark": "Terminal-Bench 4.0",
+    "message": "Artificial Analysis page terminalbench-4-0 failed, other boards kept: CollectorAlert: Artificial Analysis terminalbench-4-0: only 0 rows (expected at least 3)"
+  },
+  {
+    "level": "error",
+    "source": "Artificial Analysis",
+    "benchmark": "GDPval-AA",
+    "message": "Artificial Analysis page gdpval-aa failed, other boards kept: CollectorAlert: Artificial Analysis gdpval-aa: only 0 rows (expected at least 3)"
+  },
+  {
+    "level": "warning",
+    "source": "MCP-Atlas",
+    "message": "newest data dated 2026-11-06, older than 30 days"
+  },
+  {
+    "level": "warning",
+    "source": "SWE-Bench Pro (Private)",
+    "message": "newest data dated 2026-07-09, older than 30 days"
+  },
+  {
+    "level": "warning",
+    "source": "SWE-Bench Pro (Public)",
+    "message": "newest data dated 2026-07-09, older than 30 days"
+  },
+  {
+    "level": "warning",
+    "source": "SWE-Bench Pro V2 (Full)",
+    "message": "newest data dated 2026-11-06, older than 30 days"
+  },
+  {
+    "level": "warning",
+    "source": "SWE-Bench Pro V2 (HARD)",
+    "message": "newest data dated 2026-11-06, older than 30 days"
+  }
+]
