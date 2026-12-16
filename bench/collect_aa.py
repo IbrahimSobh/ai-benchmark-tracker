@@ -12,6 +12,7 @@ from .names import canonicalize
 
 PAGES = [
     # slug, benchmark name, field, unit, interval field (or None)
+    # The named field is the old page format; the page now uses "score" (see _page).
     ("terminalbench-4-0", "Terminal-Bench 4.0", "terminalBench40", "%", None),
     ("gdpval-aa", "GDPval-AA", "gdpval", "Elo", "gdpvalBreakdown"),
 ]
@@ -40,14 +41,19 @@ def _page(day: str, slug: str, bench: str, field: str, unit: str, ci_field: str 
     newest = max((m.get("releaseDate") or "") for m in models)
     page_rows = []
     for m in models:
+        # Since about 2026-12-10 the page stores the score under a generic "score" key
+        # and the 95% interval at the top level; the old named fields are kept as a fallback.
         val = m.get(field)
+        if val is None:
+            val = m.get("score")
         if val is None:
             continue
         model, setup = canonicalize(m["name"])
         low = high = None
-        if ci_field and isinstance(m.get(ci_field), dict):
-            low = m[ci_field].get("lower95ci")
-            high = m[ci_field].get("upper95ci")
+        if ci_field:
+            ci = m.get(ci_field) if isinstance(m.get(ci_field), dict) else m
+            low = ci.get("lower95ci")
+            high = ci.get("upper95ci")
         score = val * 100 if unit == "%" else val
         pin, pout = m.get("price1mInputTokens"), m.get("price1mOutputTokens")
         page_rows.append(Row(
