@@ -302,7 +302,7 @@ svg.chart .row.behind .ci,svg.chart .row.behind .dot{opacity:.33}
 svg.chart .hit{fill:transparent} svg.chart .row{cursor:default;outline:none}
 svg.chart .row:hover .hit,svg.chart .row:focus .hit{fill:color-mix(in srgb,var(--ink) 5%,transparent)}
 .chart-note{font-size:13px;color:var(--soft);margin:10px 0 0}
-.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px}
 .mini{background:var(--card2);border-radius:20px;padding:16px 20px}
 .mini-t{margin:0;font-family:var(--serif);font-size:20px;color:var(--ink)} .mini-s{margin:2px 0 0;font-size:13px;color:var(--soft)}
 .mini-s a{color:var(--muted)}
