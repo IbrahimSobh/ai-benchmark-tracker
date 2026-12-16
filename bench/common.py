@@ -28,7 +28,7 @@ class Row:
     model_raw: str            # name exactly as the publisher wrote it
     setup: str                # effort / harness / agent, as published
     score: float
-    unit: str                 # "%", "Elo", "score"
+    unit: str                 # "%", "Elo", "Index" (Agent Arena), "score"
     margin_low: float | None  # lower bound of the published interval, if any
     margin_high: float | None # upper bound of the published interval, if any
     cost: float | None        # USD, as published

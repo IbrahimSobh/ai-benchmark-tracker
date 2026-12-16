@@ -62,7 +62,7 @@ never shorten the week-to-week comparison.
 | Terminal-Bench 4.0 | Artificial Analysis | HTML, embedded JSON | none published | independent |
 | GDPval-AA v2.1 | Artificial Analysis | HTML, embedded JSON | 95% CI | independent |
 | GDPx v1.0 | SemiAnalysis | site's own JSON + GDPx's published formula | none published | independent |
-| Agent Arena, WebDev Arena | Arena | official Hugging Face dataset (CC-BY-4.0) | 95% CI | crowd-preference |
+| Agent Arena, WebDev Arena | Arena | official Hugging Face dataset (CC-BY-4.0); Agent Arena converted to the Index shown on arena.ai (1100 + 1000 x dataset score) | 95% CI | crowd-preference |
 
 ### If a source page changes its format
 

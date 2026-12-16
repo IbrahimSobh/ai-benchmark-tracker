@@ -357,11 +357,12 @@ def report_body(day: str, md_text: str, by_bench: dict[str, list[dict]]) -> str:
     """Tables page, built from the same rows as reports/<date>-report.md: one card per benchmark,
     with the chart drawn inside the table (a chart column on one shared scale per benchmark)."""
     import json
-    from tracker import COLLECTORS, CREDIT_LINE, SPREAD_NOTE, baseline_csv
+    from tracker import COLLECTORS, CREDIT_LINE, SPREAD_NOTE, baseline_csv, match_units
     full = read_csv(DATA / "clean" / f"{day}.csv")
     listed = {b: sum(1 for r in full if r["benchmark"] == b) for b, _ in REPORT}
     prev_file = baseline_csv(day)
-    prev = {(r["benchmark"], r["model"], r["setup"]): r for r in read_csv(prev_file)} if prev_file else {}
+    prev = ({(r["benchmark"], r["model"], r["setup"]): r for r in match_units(read_csv(prev_file), full)}
+            if prev_file else {})
     alerts_file = DATA / "alerts" / f"{day}.json"
     shown = {b for b, _ in REPORT} | set(COLLECTORS)
     alerts = [a for a in (json.loads(alerts_file.read_text(encoding="utf-8")) if alerts_file.exists() else [])

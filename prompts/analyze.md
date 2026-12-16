@@ -75,7 +75,7 @@ Each numbered insight ends every claim with its table's source link written as `
 - **MCP-Atlas:** using tools and apps through MCP connections to finish multi-step tasks.
 - **GDPval-AA:** realistic office-work tasks, rated with a chess-style Elo score.
 - **GDPx:** very hard expert tasks in fields such as chip design, finance and law.
-- **Agent Arena:** public votes: people rate AI agents on their own real tasks.
+- **Agent Arena:** public votes: people rate AI agents on their own real tasks. Scores are the Agent Arena Index shown on arena.ai.
 - **WebDev Arena:** public votes: people compare websites and apps built by two models.
 
 ## Checklist before you finish

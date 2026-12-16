@@ -52,7 +52,7 @@ SPREAD_NOTE = {"SWE-Bench Pro V2 (Full)"}
 STALE_DAYS = 30
 NO_NEW_DATA = 3       # exit code of `collect` when nothing changed since the previous run
 # Sanity checks on collected numbers, to catch a page change that still parses but gives wrong values.
-SCORE_RANGE = {"%": (0.0, 100.0), "Elo": (500.0, 3000.0), "score": (-1.0, 1.0)}
+SCORE_RANGE = {"%": (0.0, 100.0), "Elo": (500.0, 3000.0), "Index": (100.0, 2100.0), "score": (-1.0, 1.0)}
 MIN_ROW_SHARE = 0.5   # alert if a benchmark has fewer than half of the previous run's rows
 MAX_TOP_RATIO = 2.0   # alert if the top score is more than 2x larger or smaller than in the previous run
 FIELDS = [f.name for f in dataclasses.fields(Row)]
@@ -87,7 +87,7 @@ def collect(day: str, force: bool = False) -> None:
 
     # A benchmark that existed in the previous run but is missing now is an alert too.
     prev = previous_csv(day)
-    prev_rows = read_csv(prev) if prev else []
+    prev_rows = match_units(read_csv(prev), rows) if prev else []
     if prev:
         before = {r["benchmark"] for r in prev_rows}
         for missing in sorted(before - {r.benchmark for r in rows}):
@@ -151,6 +151,12 @@ def sanity_check(rows: list[Row], prev_rows: list[dict], prev_day: str, alerts: 
         if flipped:
             warn(bench, f"{len(flipped)} row(s) have a score outside their own margin "
                         f"(for example {flipped[0].model}); margins may be read wrongly")
+        if unit == "Index" and cur:
+            ilo, ihi = collect_arena.INDEX_RANGE
+            top = max(r.score for r in cur)
+            if not ilo <= top <= ihi:
+                warn(bench, f"leader's Index {top:g} is outside {ilo:g} to {ihi:g}; Arena may have changed "
+                            "how the Index is built, so check it against the arena.ai page")
         kept += cur
 
         old = [r for r in prev_rows if r["benchmark"] == bench]
@@ -164,7 +170,7 @@ def sanity_check(rows: list[Row], prev_rows: list[dict], prev_day: str, alerts: 
             warn(bench, f"margins missing in this run (published on {prev_day}); "
                         "'too close to call' cannot be judged")
         top_now, top_old = max(r.score for r in cur), max(r["score"] for r in old)
-        if unit in ("%", "Elo") and top_now > 0 and top_old > 0 and                 not 1 / MAX_TOP_RATIO <= top_now / top_old <= MAX_TOP_RATIO:
+        if unit in ("%", "Elo", "Index") and top_now > 0 and top_old > 0 and                 not 1 / MAX_TOP_RATIO <= top_now / top_old <= MAX_TOP_RATIO:
             warn(bench, f"top score {top_now:g} vs {top_old:g} on {prev_day}; the scale may have changed")
     return kept
 
@@ -180,6 +186,26 @@ def read_csv(p: Path) -> list[dict]:
         # Re-apply today's name rules so alias fixes also correct past updates.
         r["model"] = canonicalize(r["model_raw"])[0]
     return rows
+
+
+def match_units(old: list[dict], cur: list) -> list[dict]:
+    """Put an earlier update's rows on the current update's scale before comparing them.
+
+    Updates before 2026-12-16 stored Agent Arena's raw dataset score; later ones store the Index shown
+    on arena.ai. Old pages keep their raw numbers (their AI-written text quotes them); only
+    comparisons ("Change" column, alerts) convert, so they compare like with like.
+    """
+    def get(r, k):  # cur may hold Row objects (fresh collection) or dicts (read from CSV)
+        return getattr(r, k) if isinstance(r, Row) else r[k]
+    if not any(get(r, "benchmark") == "Agent Arena" and get(r, "unit") == "Index" for r in cur):
+        return old
+    out = []
+    for r in old:
+        if r["benchmark"] == "Agent Arena" and r["unit"] == "score":
+            r = dict(r, unit="Index", **{k: round(collect_arena.to_index(r[k]), 1)
+                                         for k in ("score", "margin_low", "margin_high") if r[k] is not None})
+        out.append(r)
+    return out
 
 
 def previous_csv(day: str) -> Path | None:
@@ -209,7 +235,7 @@ def fmt(x: float | None, unit: str) -> str:
         return ""
     if unit == "%":
         return f"{x:.1f}%"
-    if unit == "Elo":
+    if unit in ("Elo", "Index"):
         return f"{x:.0f}"
     return f"{x:.3f}"
 
@@ -233,7 +259,7 @@ def report(day: str | None = None) -> Path:
     day = cur_file.stem
     cur = read_csv(cur_file)
     prev_file = baseline_csv(day)
-    prev = read_csv(prev_file) if prev_file else []
+    prev = match_units(read_csv(prev_file), cur) if prev_file else []
     prev_idx = {(r["benchmark"], r["model"], r["setup"]): r for r in prev}
     alerts_file = DATA / "alerts" / f"{day}.json"
     alerts = json.loads(alerts_file.read_text(encoding="utf-8")) if alerts_file.exists() else []

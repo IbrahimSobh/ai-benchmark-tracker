@@ -13,12 +13,27 @@ from .common import CROWD, Row, board_failed, fetch_bytes, require_rows, save_ra
 from .names import canonicalize
 
 HF = "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset/resolve/main/{cfg}/latest-00000-of-00001.parquet"
+
+# The dataset's Agent Arena "score" is a raw value (about -0.2 to 0.35). The arena.ai page we link to
+# shows the "Agent Arena Index" instead, which is INDEX_BASE + INDEX_SCALE x score: checked on
+# 2026-12-16 against the page's top 14 models, all within 1 point. Arena does not publish this
+# formula, so tracker.py checks the leader's index against INDEX_RANGE and alerts if it drifts.
+INDEX_BASE, INDEX_SCALE = 1100.0, 1000.0
+INDEX_RANGE = (900.0, 1800.0)
+
+
+def to_index(score: float) -> float:
+    """Raw Agent Arena score -> the Agent Arena Index shown on arena.ai."""
+    return INDEX_BASE + INDEX_SCALE * score
+
+
 BOARDS = [
-    # dataset config, benchmark name, page url, score col, low col, high col, unit
+    # dataset config, benchmark name, page url, score col, low col, high col, unit, convert
     ("agent", "Agent Arena", "https://arena.ai/leaderboard/agent",
-     "score", "score_ci_lower", "score_ci_upper", "score"),
+     "score", "score_ci_lower", "score_ci_upper", "Index", to_index),
+    # WebDev's "rating" is already the number arena.ai shows (checked 2026-12-16).
     ("webdev", "WebDev Arena", "https://arena.ai/leaderboard/code/webdev",
-     "rating", "rating_lower", "rating_upper", "Elo"),
+     "rating", "rating_lower", "rating_upper", "Elo", float),
 ]
 
 
@@ -32,7 +47,8 @@ def collect(day: str, alerts: list | None = None) -> list[Row]:
     return rows
 
 
-def _board(day: str, cfg: str, bench: str, page: str, sc: str, lo: str, hi: str, unit: str) -> list[Row]:
+def _board(day: str, cfg: str, bench: str, page: str, sc: str, lo: str, hi: str, unit: str,
+           conv) -> list[Row]:
     raw = fetch_bytes(HF.format(cfg=cfg))
     save_raw(day, f"arena_{cfg}.parquet", raw)
     df = pd.read_parquet(io.BytesIO(raw))
@@ -43,13 +59,14 @@ def _board(day: str, cfg: str, bench: str, page: str, sc: str, lo: str, hi: str,
         cost = r.get("cost_per_task_p50")
         board.append(Row(
             benchmark=bench, version="", model=model, model_raw=r["model_name"], setup=setup,
-            score=round(float(r[sc]), 4 if unit == "score" else 1), unit=unit,
-            margin_low=round(float(r[lo]), 4 if unit == "score" else 1),
-            margin_high=round(float(r[hi]), 4 if unit == "score" else 1),
+            score=round(conv(float(r[sc])), 1), unit=unit,
+            margin_low=round(conv(float(r[lo])), 1),
+            margin_high=round(conv(float(r[hi])), 1),
             cost=None if cost is None or pd.isna(cost) else round(float(cost), 2),
             cost_basis="USD per task (median)" if cost is not None and not pd.isna(cost) else "",
             rank=int(r["rank"]), source_url=page, trust=CROWD,
             source_date=str(r["leaderboard_publish_date"]), collected=day,
-            note="Arena leaderboard dataset, CC-BY-4.0",
+            note=("Arena's Hugging Face leaderboard dataset, CC-BY-4.0"
+                  + (f"; Index = {INDEX_BASE:g} + {INDEX_SCALE:g} x dataset score" if unit == "Index" else "")),
         ))
     return require_rows(board, f"Arena {cfg}")

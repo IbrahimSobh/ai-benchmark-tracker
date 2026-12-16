@@ -36,7 +36,7 @@ def publisher(url: str) -> str:
 def fmt(v: float, unit: str) -> str:
     if unit == "%":
         return f"{v:.1f}%"
-    if unit == "Elo":
+    if unit in ("Elo", "Index"):
         return f"{v:.0f}"
     return f"{v:.3f}"
 
@@ -45,7 +45,7 @@ def tick_fmt(v: float, unit: str, step: float) -> str:
     whole = abs(step - round(step)) < 1e-9 and step >= 1
     if unit == "%":
         return f"{v:.0f}%" if whole else f"{v:.1f}%"
-    if unit == "Elo":
+    if unit in ("Elo", "Index"):
         return f"{v:.0f}"
     return f"{v:.2f}".rstrip("0").rstrip(".") if step >= 0.01 else f"{v:.3f}"
 
